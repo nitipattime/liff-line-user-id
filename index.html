@@ -179,6 +179,79 @@
     cursor: default;
   }
 
+  .section-title{
+    margin: 28px 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .count{
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    padding: 1px 8px;
+    border-radius: 999px;
+  }
+
+  .params-list{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .param-row{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0e1116;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .param-row .key{
+    flex-shrink: 0;
+    max-width: 40%;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--accent);
+    word-break: break-all;
+  }
+
+  .param-row .sep{
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .param-row .val{
+    flex: 1;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 13px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+
+  .param-row button.copy{
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .params-empty{
+    background: #0e1116;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
+
   .raw{
     margin-top: 18px;
   }
@@ -235,6 +308,12 @@
         <button id="copyBtn" class="copy" type="button">คัดลอก</button>
       </div>
 
+      <p class="section-title">
+        Query parameter ทั้งหมด
+        <span id="paramCount" class="count"></span>
+      </p>
+      <div id="paramsList" class="params-list"></div>
+
       <details class="raw">
         <summary>ดู query string ทั้งหมด</summary>
         <pre id="rawQuery"></pre>
@@ -271,16 +350,60 @@
 
   rawEl.textContent = window.location.search || '(ไม่มี query string)';
 
-  copyBtn.addEventListener('click', async () => {
+  // ---- ปุ่มคัดลอกแบบใช้ซ้ำได้ ----
+  async function copyToClipboard(btn, text) {
     try {
-      await navigator.clipboard.writeText(lineUserId || '');
-      const original = copyBtn.textContent;
-      copyBtn.textContent = 'คัดลอกแล้ว';
-      setTimeout(() => { copyBtn.textContent = original; }, 1500);
+      await navigator.clipboard.writeText(text ?? '');
+      const original = btn.dataset.label || btn.textContent;
+      btn.dataset.label = original;
+      btn.textContent = 'คัดลอกแล้ว';
+      setTimeout(() => { btn.textContent = btn.dataset.label; }, 1500);
     } catch (e) {
-      copyBtn.textContent = 'คัดลอกไม่สำเร็จ';
+      btn.textContent = 'คัดลอกไม่สำเร็จ';
     }
-  });
+  }
+
+  copyBtn.addEventListener('click', () => copyToClipboard(copyBtn, lineUserId || ''));
+
+  // ---- แสดง query param ทุกตัวที่ส่งเข้ามา ----
+  const listEl = document.getElementById('paramsList');
+  const countEl = document.getElementById('paramCount');
+  const entries = [...params.entries()];
+
+  countEl.textContent = entries.length;
+
+  if (entries.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'params-empty';
+    empty.textContent = 'ไม่มี query param — ลองเพิ่ม ?key=value ต่อท้าย URL';
+    listEl.appendChild(empty);
+  } else {
+    for (const [key, val] of entries) {
+      const row = document.createElement('div');
+      row.className = 'param-row';
+
+      const keyEl = document.createElement('span');
+      keyEl.className = 'key';
+      keyEl.textContent = key;
+
+      const sepEl = document.createElement('span');
+      sepEl.className = 'sep';
+      sepEl.textContent = '=';
+
+      const valEl = document.createElement('span');
+      valEl.className = 'val';
+      valEl.textContent = val === '' ? '(ค่าว่าง)' : val;
+
+      const btn = document.createElement('button');
+      btn.className = 'copy';
+      btn.type = 'button';
+      btn.textContent = 'คัดลอก';
+      btn.addEventListener('click', () => copyToClipboard(btn, val));
+
+      row.append(keyEl, sepEl, valEl, btn);
+      listEl.appendChild(row);
+    }
+  }
 </script>
 
 </body>
