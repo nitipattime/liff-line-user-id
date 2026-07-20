@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>line_user_id inspector</title>
+<style>
+  :root{
+    --bg: #12151a;
+    --panel: #1b1f26;
+    --border: #2a2f38;
+    --text: #e8eaed;
+    --muted: #8b93a1;
+    --accent: #06c755; /* LINE brand green */
+    --accent-dim: #0a3d24;
+    --danger: #e0555a;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    height: 100%;
+    margin: 0;
+  }
+
+  body{
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(6,199,85,0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(6,199,85,0.05), transparent 40%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .card{
+    width: 100%;
+    max-width: 560px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+
+  .titlebar{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+  }
+
+  .dot{
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--border);
+  }
+  .dot.r{ background: #e0555a; opacity:.7; }
+  .dot.y{ background: #e0c04a; opacity:.7; }
+  .dot.g{ background: #06c755; opacity:.7; }
+
+  .titlebar span.label{
+    margin-left: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  .content{
+    padding: 28px 24px 24px;
+  }
+
+  .eyebrow{
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 6px;
+  }
+
+  h1{
+    font-size: 20px;
+    margin: 0 0 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  h1 code{
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: rgba(6,199,85,0.12);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 16px;
+  }
+
+  .status{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+  .status.found{
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(6,199,85,0.35);
+  }
+  .status.missing{
+    background: rgba(224,85,90,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(224,85,90,0.3);
+  }
+  .status .pulse{
+    width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .status.found .pulse{
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+  }
+  @keyframes pulse{
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .value-box{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0e1116;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 14px;
+  }
+
+  .value-box code{
+    flex: 1;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 14px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+
+  .value-box code.empty{
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  button.copy{
+    flex-shrink: 0;
+    background: var(--accent);
+    color: #06170d;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+  button.copy:hover{ filter: brightness(1.08); }
+  button.copy:active{ filter: brightness(0.92); }
+  button.copy:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button.copy:disabled{
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .raw{
+    margin-top: 18px;
+  }
+
+  .raw summary{
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--muted);
+    user-select: none;
+  }
+  .raw summary:focus-visible{
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .raw pre{
+    margin-top: 10px;
+    background: #0e1116;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    overflow-x: auto;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  .footnote{
+    margin-top: 20px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="titlebar">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+      <span class="label">query-inspector</span>
+    </div>
+
+    <div class="content">
+      <p class="eyebrow">Query parameter</p>
+      <h1>ค่าที่รับมาจาก <code>line_user_id</code></h1>
+
+      <div id="status" class="status"></div>
+
+      <div class="value-box">
+        <code id="value"></code>
+        <button id="copyBtn" class="copy" type="button">คัดลอก</button>
+      </div>
+
+      <details class="raw">
+        <summary>ดู query string ทั้งหมด</summary>
+        <pre id="rawQuery"></pre>
+      </details>
+
+      <p class="footnote">
+        หน้านี้อ่านค่าจาก URL ในเบราว์เซอร์เท่านั้น (<code style="color:inherit">window.location.search</code>)
+        ไม่มีการส่งข้อมูลออกไปที่เซิร์ฟเวอร์ใด ๆ
+      </p>
+    </div>
+  </div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const lineUserId = params.get('line_user_id');
+
+  const statusEl = document.getElementById('status');
+  const valueEl = document.getElementById('value');
+  const rawEl = document.getElementById('rawQuery');
+  const copyBtn = document.getElementById('copyBtn');
+
+  if (lineUserId) {
+    statusEl.className = 'status found';
+    statusEl.innerHTML = '<span class="pulse"></span> พบค่าใน URL';
+    valueEl.textContent = lineUserId;
+    valueEl.classList.remove('empty');
+  } else {
+    statusEl.className = 'status missing';
+    statusEl.innerHTML = '<span class="pulse"></span> ไม่พบ line_user_id ใน URL';
+    valueEl.textContent = 'ไม่มีค่า — ลองเพิ่ม ?line_user_id=xxxx ต่อท้าย URL';
+    valueEl.classList.add('empty');
+    copyBtn.disabled = true;
+  }
+
+  rawEl.textContent = window.location.search || '(ไม่มี query string)';
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(lineUserId || '');
+      const original = copyBtn.textContent;
+      copyBtn.textContent = 'คัดลอกแล้ว';
+      setTimeout(() => { copyBtn.textContent = original; }, 1500);
+    } catch (e) {
+      copyBtn.textContent = 'คัดลอกไม่สำเร็จ';
+    }
+  });
+</script>
+
+</body>
+</html>
